@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Catat Jajan & Presensi Kampus</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Phosphor Icons -->
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <!-- Canvas Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <style>
+    body {
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    input, button {
+      user-select: auto;
+    }
+  </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex justify-center">
+
+  <!-- Container App Mobile -->
+  <div class="w-full max-w-md flex flex-col min-h-screen bg-slate-950 shadow-2xl relative pb-24">
+    
+    <!-- Top Header -->
+    <header class="p-5 pb-3 flex justify-between items-center border-b border-slate-800 sticky top-0 bg-slate-950/90 backdrop-blur z-20">
+      <div>
+        <h1 class="text-lg font-bold text-white flex items-center gap-2">
+          <i class="ph-fill ph-wallet text-amber-400 text-2xl"></i> JajanKampus
+        </h1>
+        <p class="text-xs text-slate-400">Pencatat Hari Masuk & Talangan Jajan</p>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="openSettingsModal()" title="Pengaturan Jatah" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 active:scale-95 text-slate-300">
+          <i class="ph-bold ph-gear text-lg"></i>
+        </button>
+        <button onclick="exportData()" title="Backup Data" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 active:scale-95 text-slate-300">
+          <i class="ph-bold ph-download-simple text-lg"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Content Area -->
+    <main class="p-5 space-y-4 flex-1">
+      
+      <!-- Card Saldo Tagihan / Belum Diganti -->
+      <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-950 via-slate-900 to-slate-900 border border-indigo-500/30 p-5 shadow-lg">
+        <div class="absolute -right-6 -bottom-6 w-28 h-28 bg-indigo-500/10 rounded-full blur-2xl pointer-events-none"></div>
+        <div class="flex justify-between items-start">
+          <span class="text-xs font-semibold tracking-wider uppercase text-indigo-300">Total Belum Diganti</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30">
+            Piutang Jajan
+          </span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-1">
+          <span class="text-sm font-medium text-slate-400">Rp</span>
+          <span id="txtTotalDue" class="text-3xl font-extrabold text-white tracking-tight">0</span>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-slate-800/80 grid grid-cols-2 gap-3 text-xs">
+          <div>
+            <span class="text-slate-400 block">Total Hari Masuk</span>
+            <span id="txtTotalDays" class="text-sm font-bold text-slate-200">0 Hari</span>
+          </div>
+          <div>
+            <span class="text-slate-400 block">Jatah / Hari</span>
+            <span id="txtDailyRate" class="text-sm font-bold text-amber-300">Rp 0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Buttons Utama -->
+      <div class="grid grid-cols-2 gap-3">
+        <!-- Tombol Masuk Hari Ini -->
+        <button onclick="handleCheckInToday()" class="flex flex-col items-center justify-center gap-2 p-4 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white font-semibold shadow-lg shadow-emerald-950/50 active:scale-95 transition-all">
+          <i class="ph-fill ph-check-circle text-3xl"></i>
+          <span class="text-sm">Masuk Hari Ini</span>
+        </button>
+
+        <!-- Tombol Terima Uang Jajan -->
+        <button onclick="openReceiveModal()" class="flex flex-col items-center justify-center gap-2 p-4 rounded-2xl bg-gradient-to-br from-amber-600 to-orange-700 hover:from-amber-500 hover:to-orange-600 text-white font-semibold shadow-lg shadow-orange-950/50 active:scale-95 transition-all">
+          <i class="ph-fill ph-hand-coins text-3xl"></i>
+          <span class="text-sm">Dikasih Jajan</span>
+        </button>
+      </div>
+
+      <!-- Info Cepat Bulan Ini -->
+      <div class="flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-900/80 border border-slate-800 text-xs">
+        <span class="text-slate-400 flex items-center gap-1.5">
+          <i class="ph-fill ph-calendar-blank text-indigo-400"></i>
+          <span id="txtCurrentMonth">Bulan Ini</span>
+        </span>
+        <span id="txtMonthStats" class="font-medium text-slate-300">0 Masuk • Diterima: Rp 0</span>
+      </div>
+
+      <!-- Section Riwayat / Log -->
+      <div class="space-y-2 pt-2">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-slate-200 flex items-center gap-1.5">
+            <i class="ph-bold ph-clock-counter-clockwise text-slate-400"></i> Riwayat Catatan
+          </h2>
+          <button onclick="openManualEntryModal()" class="text-xs text-indigo-400 hover:text-indigo-300 font-medium">
+            + Catat Manual
+          </button>
+        </div>
+
+        <!-- List Data Container -->
+        <div id="logContainer" class="space-y-2.5">
+          <!-- Item Riwayat akan di-render di sini via JS -->
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="hidden py-10 flex flex-col items-center justify-center text-center text-slate-500 space-y-2">
+          <i class="ph-light ph-notebook text-4xl"></i>
+          <p class="text-xs">Belum ada catatan aktivitas.<br>Klik tombol di atas untuk mulai mencatat!</p>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- Bottom Bar Info -->
+    <div class="p-3 text-center border-t border-slate-900 text-[11px] text-slate-500">
+      Data tersimpan otomatis di browser HP kamu.
+    </div>
+
+  </div>
+
+  <!-- Modal: Pengaturan Jatah Harian -->
+  <div id="settingsModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl">
+      <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+        <h3 class="font-bold text-white flex items-center gap-2">
+          <i class="ph-bold ph-sliders-horizontal text-amber-400"></i> Pengaturan Jatah
+        </h3>
+        <button onclick="closeModal('settingsModal')" class="text-slate-400 hover:text-white">
+          <i class="ph-bold ph-x text-lg"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Nominal Jatah Uang Jajan per Hari Masuk (Rp)</label>
+          <input type="number" id="inputDefaultRate" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-indigo-500" placeholder="Contoh: 25000">
+        </div>
+        <p class="text-[11px] text-slate-500 leading-relaxed">
+          Setiap kali kamu klik <b>"Masuk Hari Ini"</b>, jatah jajan ini otomatis ditambahkan ke total yang harus diganti.
+        </p>
+      </div>
+
+      <div class="pt-2 flex gap-2">
+        <button onclick="saveDefaultRate()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-sm">
+          Simpan Pengaturan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Dikasih Jajan (Uang Diterima) -->
+  <div id="receiveModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl">
+      <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+        <h3 class="font-bold text-white flex items-center gap-2">
+          <i class="ph-bold ph-hand-coins text-amber-400"></i> Terima Uang Jajan
+        </h3>
+        <button onclick="closeModal('receiveModal')" class="text-slate-400 hover:text-white">
+          <i class="ph-bold ph-x text-lg"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Jumlah Uang Diterima (Rp)</label>
+          <input type="number" id="inputReceivedAmount" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-amber-500" placeholder="Contoh: 50000 / 100000">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Catatan Tambahan (Opsional)</label>
+          <input type="text" id="inputReceivedNote" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-amber-500" placeholder="Misal: Ditransfer mama via BCA">
+        </div>
+        <p class="text-[11px] text-slate-500">
+          Uang yang diterima akan langsung memotong saldo jajan yang belum diganti.
+        </p>
+      </div>
+
+      <div class="pt-2 flex gap-2">
+        <button onclick="saveReceivedMoney()" class="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-medium text-sm">
+          Simpan Pemasukan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Catat Manual (Tanggal Lalu / Hari Lain) -->
+  <div id="manualModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl">
+      <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+        <h3 class="font-bold text-white flex items-center gap-2">
+          <i class="ph-bold ph-calendar-plus text-indigo-400"></i> Catat Hari / Tanggal Lain
+        </h3>
+        <button onclick="closeModal('manualModal')" class="text-slate-400 hover:text-white">
+          <i class="ph-bold ph-x text-lg"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Tanggal Masuk</label>
+          <input type="date" id="inputManualDate" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-indigo-500">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Nominal Jatah Hari Tersebut (Rp)</label>
+          <input type="number" id="inputManualRate" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-indigo-500" placeholder="Default sesuai pengaturan">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Keterangan (Opsional)</label>
+          <input type="text" id="inputManualNote" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-indigo-500" placeholder="Misal: Praktikum sore">
+        </div>
+      </div>
+
+      <div class="pt-2 flex gap-2">
+        <button onclick="saveManualEntry()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-sm">
+          Tambah Hari Masuk
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-slate-800 text-white border border-slate-700 px-4 py-2.5 rounded-xl shadow-xl text-xs flex items-center gap-2 transition-all duration-300 opacity-0 pointer-events-none translate-y-[-10px]">
+    <i id="toastIcon" class="ph-fill ph-check-circle text-emerald-400 text-base"></i>
+    <span id="toastMsg">Notifikasi</span>
+  </div>
+
+  <!-- Logic JS -->
+  <script>
+    const STORAGE_KEY_LOGS = 'jajankampus_logs_v1';
+    const STORAGE_KEY_CONFIG = 'jajankampus_config_v1';
+
+    let logs = [];
+    let config = {
+      dailyRate: 25000 // default jatah jajan Rp 25.000
+    };
+
+    // Inisialisasi Aplikasi
+    function init() {
+      // Muat Config
+      const savedConfig = localStorage.getItem(STORAGE_KEY_CONFIG);
+      if (savedConfig) {
+        try { config = JSON.parse(savedConfig); } catch (e) {}
+      }
+
+      // Muat Logs
+      const savedLogs = localStorage.getItem(STORAGE_KEY_LOGS);
+      if (savedLogs) {
+        try { logs = JSON.parse(savedLogs); } catch (e) {}
+      }
+
+      // Set tanggal default untuk manual entry
+      document.getElementById('inputManualDate').value = new Date().toISOString().split('T')[0];
+      document.getElementById('inputDefaultRate').value = config.dailyRate;
+
+      render();
+    }
+
+    // Format Rupiah
+    function formatRupiah(num) {
+      return Number(num).toLocaleString('id-ID');
+    }
+
+    // Render Data dan UI
+    function render() {
+      let totalClaimable = 0;
+      let totalReceived = 0;
+      let totalCheckInDays = 0;
+
+      const currentYearMonth = new Date().toISOString().slice(0, 7); // 'YYYY-MM'
+      let currentMonthDays = 0;
+      let currentMonthReceived = 0;
+
+      logs.forEach(item => {
+        const itemYM = item.date.slice(0, 7);
+        if (item.type === 'checkin') {
+          totalClaimable += Number(item.amount || 0);
+          totalCheckInDays += 1;
+          if (itemYM === currentYearMonth) currentMonthDays += 1;
+        } else if (item.type === 'received') {
+          totalReceived += Number(item.amount || 0);
+          if (itemYM === currentYearMonth) currentMonthReceived += Number(item.amount || 0);
+        }
+      });
+
+      const netDue = totalClaimable - totalReceived;
+
+      // Update Card
+      document.getElementById('txtTotalDue').innerText = formatRupiah(netDue);
+      document.getElementById('txtTotalDays').innerText = `${totalCheckInDays} Hari`;
+      document.getElementById('txtDailyRate').innerText = `Rp ${formatRupiah(config.dailyRate)}`;
+
+      // Update Month Stats
+      const now = new Date();
+      const monthNames = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+      document.getElementById('txtCurrentMonth').innerText = `${monthNames[now.getMonth()]} ${now.getFullYear()}`;
+      document.getElementById('txtMonthStats').innerText = `${currentMonthDays} Masuk • Diterima: Rp ${formatRupiah(currentMonthReceived)}`;
+
+      // Render Riwayat
+      const logContainer = document.getElementById('logContainer');
+      const emptyState = document.getElementById('emptyState');
+      logContainer.innerHTML = '';
+
+      if (logs.length === 0) {
+        emptyState.classList.remove('hidden');
+      } else {
+        emptyState.classList.add('hidden');
+        
+        // Urutkan dari yang terbaru
+        const sortedLogs = [...logs].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+
+        sortedLogs.forEach(item => {
+          const itemEl = document.createElement('div');
+          itemEl.className = "p-3 rounded-xl bg-slate-900 border border-slate-800/80 flex items-center justify-between";
+
+          const isCheckin = item.type === 'checkin';
+          const iconBg = isCheckin ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-amber-500/10 text-amber-400 border border-amber-500/20';
+          const icon = isCheckin ? 'ph-student' : 'ph-hand-coins';
+          const title = isCheckin ? 'Masuk Kampus' : 'Uang Diterima';
+          const sign = isCheckin ? '+' : '-';
+          const amountColor = isCheckin ? 'text-emerald-400' : 'text-amber-400';
+
+          const dateDisplay = formatDateLabel(item.date);
+
+          itemEl.innerHTML = `
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl ${iconBg} flex items-center justify-center text-xl shrink-0">
+                <i class="ph-bold ${icon}"></i>
+              </div>
+              <div>
+                <div class="text-xs font-semibold text-slate-200">${title}</div>
+                <div class="text-[11px] text-slate-400">${dateDisplay} ${item.note ? `• <span class="italic text-slate-400">${escapeHtml(item.note)}</span>` : ''}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="text-right">
+                <div class="text-xs font-bold ${amountColor}">${sign} Rp ${formatRupiah(item.amount)}</div>
+              </div>
+              <button onclick="deleteLog('${item.id}')" title="Hapus" class="text-slate-600 hover:text-rose-400 p-1">
+                <i class="ph-bold ph-trash"></i>
+              </button>
+            </div>
+          `;
+          logContainer.appendChild(itemEl);
+        });
+      }
+    }
+
+    // Helper Format Tanggal
+    function formatDateLabel(dateStr) {
+      const today = new Date().toISOString().split('T')[0];
+      const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
+
+      if (dateStr === today) return 'Hari Ini';
+      if (dateStr === yesterday) return 'Kemarin';
+
+      const d = new Date(dateStr);
+      return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+    }
+
+    // Helper Escape HTML
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, function(m) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m];
+      });
+    }
+
+    // Check-in Hari Ini
+    function handleCheckInToday() {
+      const today = new Date().toISOString().split('T')[0];
+
+      // Cek apakah hari ini sudah pernah check-in
+      const alreadyCheckedIn = logs.some(l => l.type === 'checkin' && l.date === today);
+      if (alreadyCheckedIn) {
+        if (!confirm('Kamu sudah mencatat masuk untuk hari ini. Mau tetap tambahkan lagi?')) {
+          return;
+        }
+      }
+
+      const newEntry = {
+        id: 'id_' + Date.now(),
+        type: 'checkin',
+        date: today,
+        amount: Number(config.dailyRate),
+        note: 'Absen masuk',
+        timestamp: new Date().toISOString()
+      };
+
+      logs.push(newEntry);
+      saveLogs();
+      render();
+      showToast('Presensi hari ini tercatat! (+Rp ' + formatRupiah(config.dailyRate) + ')', 'success');
+
+      // Animasi selebrasi confetti kecil
+      confetti({
+        particleCount: 30,
+        spread: 60,
+        origin: { y: 0.8 }
+      });
+    }
+
+    // Modal Handlers
+    function openSettingsModal() {
+      document.getElementById('inputDefaultRate').value = config.dailyRate;
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+
+    function saveDefaultRate() {
+      const val = Number(document.getElementById('inputDefaultRate').value);
+      if (!val || val <= 0) {
+        alert('Masukkan nominal yang valid.');
+        return;
+      }
+      config.dailyRate = val;
+      localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(config));
+      closeModal('settingsModal');
+      render();
+      showToast('Jatah harian diupdate jadi Rp ' + formatRupiah(val), 'success');
+    }
+
+    function openReceiveModal() {
+      document.getElementById('inputReceivedAmount').value = '';
+      document.getElementById('inputReceivedNote').value = '';
+      document.getElementById('receiveModal').classList.remove('hidden');
+    }
+
+    function saveReceivedMoney() {
+      const amount = Number(document.getElementById('inputReceivedAmount').value);
+      const note = document.getElementById('inputReceivedNote').value.trim();
+
+      if (!amount || amount <= 0) {
+        alert('Masukkan jumlah uang yang diterima!');
+        return;
+      }
+
+      const today = new Date().toISOString().split('T')[0];
+      const newEntry = {
+        id: 'id_' + Date.now(),
+        type: 'received',
+        date: today,
+        amount: amount,
+        note: note || 'Dikasih jajan',
+        timestamp: new Date().toISOString()
+      };
+
+      logs.push(newEntry);
+      saveLogs();
+      closeModal('receiveModal');
+      render();
+      showToast('Uang jajan diterima: Rp ' + formatRupiah(amount), 'success');
+
+      confetti({
+        particleCount: 50,
+        spread: 80,
+        origin: { y: 0.7 }
+      });
+    }
+
+    function openManualEntryModal() {
+      document.getElementById('inputManualDate').value = new Date().toISOString().split('T')[0];
+      document.getElementById('inputManualRate').value = config.dailyRate;
+      document.getElementById('inputManualNote').value = '';
+      document.getElementById('manualModal').classList.remove('hidden');
+    }
+
+    function saveManualEntry() {
+      const date = document.getElementById('inputManualDate').value;
+      const amount = Number(document.getElementById('inputManualRate').value) || Number(config.dailyRate);
+      const note = document.getElementById('inputManualNote').value.trim();
+
+      if (!date) {
+        alert('Pilih tanggal masuk!');
+        return;
+      }
+
+      const newEntry = {
+        id: 'id_' + Date.now(),
+        type: 'checkin',
+        date: date,
+        amount: amount,
+        note: note || 'Masuk kampus (manual)',
+        timestamp: new Date(date + 'T12:00:00').toISOString()
+      };
+
+      logs.push(newEntry);
+      saveLogs();
+      closeModal('manualModal');
+      render();
+      showToast('Catatan tanggal ' + date + ' berhasil ditambahkan!', 'success');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    // Hapus Log
+    function deleteLog(id) {
+      if (confirm('Yakin ingin menghapus catatan ini?')) {
+        logs = logs.filter(l => l.id !== id);
+        saveLogs();
+        render();
+        showToast('Catatan dihapus', 'info');
+      }
+    }
+
+    // Simpan ke Local Storage
+    function saveLogs() {
+      localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(logs));
+    }
+
+    // Export Data (Backup JSON)
+    function exportData() {
+      const backupData = {
+        config: config,
+        logs: logs,
+        exportedAt: new Date().toISOString()
+      };
+      const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `backup_jajan_kampus_${new Date().toISOString().split('T')[0]}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('File backup berhasil didownload!', 'success');
+    }
+
+    // Toast Helper
+    function showToast(msg, type = 'success') {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toastMsg');
+      const toastIcon = document.getElementById('toastIcon');
+
+      toastMsg.innerText = msg;
+      if (type === 'success') {
+        toastIcon.className = 'ph-fill ph-check-circle text-emerald-400 text-base';
+      } else {
+        toastIcon.className = 'ph-fill ph-info text-indigo-400 text-base';
+      }
+
+      toast.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-[-10px]');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'pointer-events-none', 'translate-y-[-10px]');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2500);
+    }
+
+    // Mulai saat halaman ready
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>

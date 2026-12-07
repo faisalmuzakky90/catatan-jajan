@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pocket Money — Catat Jajan & Atur Sisa</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#120e24" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <style>
+    body {
+      background-color: #120e24;
+      background-image:
+        radial-gradient(circle at 15% 20%, rgba(124, 58, 237, 0.16), transparent 35%),
+        radial-gradient(circle at 85% 80%, rgba(168, 85, 247, 0.12), transparent 35%);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .glass-card {
+      background: linear-gradient(145deg, rgba(35, 27, 66, 0.88), rgba(24, 19, 48, 0.94));
+      border: 1px solid rgba(139, 92, 246, 0.22);
+      box-shadow: 0 10px 30px -10px rgba(7, 4, 20, 0.7);
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(139, 92, 246, 0.35); border-radius: 9999px; }
+  </style>
+</head>
+<body class="text-slate-100 min-h-screen antialiased flex flex-col lg:flex-row pb-20 lg:pb-0">
+
+  <!-- Desktop Sidebar -->
+  <aside class="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-[#16112b]/95 border-r border-violet-500/20 p-5 justify-between z-30">
+    <div>
+      <!-- Brand -->
+      <div class="flex flex-col items-center text-center pt-2 pb-6">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-violet-500 to-purple-700 flex items-center justify-center shadow-lg shadow-violet-600/30 mb-3 relative">
+          <i class="ph-fill ph-wallet text-white text-3xl"></i>
+          <span class="absolute -top-1 -right-1 text-amber-300 text-xs">✦</span>
+        </div>
+        <h1 class="text-xl font-extrabold text-white tracking-tight" id="sidebarTitle">Pocket Money</h1>
+        <p class="text-xs text-violet-300/80 mt-1 leading-relaxed">Catat jajan, atur sisa,<br>lebih tenang!</p>
+      </div>
+
+      <!-- Nav Links -->
+      <nav class="space-y-2 mt-2">
+        <button onclick="switchTab('beranda')" id="nav-beranda" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold bg-gradient-to-r from-violet-600 to-purple-600 text-white shadow-lg shadow-violet-700/30 transition">
+          <i class="ph-fill ph-house text-lg"></i> Beranda
+        </button>
+        <button onclick="switchTab('riwayat')" id="nav-riwayat" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-violet-200/70 hover:bg-violet-500/10 hover:text-white transition">
+          <i class="ph-fill ph-clock-counter-clockwise text-lg"></i> Riwayat
+        </button>
+        <button onclick="switchTab('kalender')" id="nav-kalender" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-violet-200/70 hover:bg-violet-500/10 hover:text-white transition">
+          <i class="ph-fill ph-calendar-blank text-lg"></i> Kalender
+        </button>
+        <button onclick="openSettingsModal()" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-violet-200/70 hover:bg-violet-500/10 hover:text-white transition">
+          <i class="ph-fill ph-gear text-lg"></i> Pengaturan
+        </button>
+      </nav>
+    </div>
+
+    <!-- Cute Sleeping Cat Illustration -->
+    <div class="flex flex-col items-center pt-4 select-none">
+      <span class="text-xs font-semibold text-violet-300/80 italic mb-1 -rotate-6">Good Luck! ♡</span>
+      <svg viewBox="0 0 160 110" class="w-36 h-24 drop-shadow-lg">
+        <!-- Pillow -->
+        <ellipse cx="80" cy="86" rx="64" ry="18" fill="#4c1d95" />
+        <ellipse cx="80" cy="83" rx="58" ry="14" fill="#6d28d9" />
+        <!-- Cat Body -->
+        <ellipse cx="82" cy="72" rx="34" ry="20" fill="#fce7f3" />
+        <!-- Cat Tail -->
+        <path d="M112 74 Q134 72 130 60" stroke="#fce7f3" stroke-width="8" stroke-linecap="round" fill="none" />
+        <!-- Cat Head -->
+        <circle cx="62" cy="56" r="22" fill="#fdf2f8" />
+        <!-- Ears -->
+        <polygon points="44,44 42,24 58,36" fill="#fdf2f8" />
+        <polygon points="46,41 45,29 55,36" fill="#f472b6" opacity="0.6" />
+        <polygon points="68,36 82,24 80,44" fill="#fdf2f8" />
+        <polygon points="71,36 80,29 78,41" fill="#c084fc" opacity="0.6" />
+        <!-- Sleeping Eyes -->
+        <path d="M51 56 Q55 60 59 56" stroke="#312e81" stroke-width="2.2" stroke-linecap="round" fill="none" />
+        <path d="M66 56 Q70 60 74 56" stroke="#312e81" stroke-width="2.2" stroke-linecap="round" fill="none" />
+        <!-- Blush & Nose -->
+        <ellipse cx="49" cy="61" rx="3.5" ry="2" fill="#f472b6" opacity="0.5" />
+        <ellipse cx="75" cy="61" rx="3.5" ry="2" fill="#f472b6" opacity="0.5" />
+        <polygon points="61,60 64,60 62.5,62" fill="#f472b6" />
+      </svg>
+    </div>
+  </aside>
+
+  <!-- Main Content Area -->
+  <div class="flex-1 lg:pl-64 flex flex-col min-h-screen">
+    <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 space-y-6">
+
+      <!-- Top Header -->
+      <header class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white flex items-center gap-2">
+            Halo! <span class="text-2xl">👋</span>
+            <span id="syncBadge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Sync
+            </span>
+          </h2>
+          <p class="text-xs sm:text-sm text-violet-200/70 mt-0.5">Yuk cek catatan uang sakumu hari ini~</p>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <div class="hidden sm:flex items-center gap-2 px-3.5 py-2 rounded-xl glass-card text-xs font-medium text-violet-100">
+            <i class="ph-fill ph-calendar-blank text-violet-300 text-base"></i>
+            <span id="todayDateText">-</span>
+          </div>
+          <button onclick="openAddModal('income')" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-violet-700/30 flex items-center gap-1.5 active:scale-95 transition">
+            <i class="ph-bold ph-plus"></i> Catat
+          </button>
+          <button onclick="openSettingsModal()" class="lg:hidden p-2 rounded-xl glass-card text-violet-200 hover:text-white">
+            <i class="ph-bold ph-gear text-lg"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- TAB: BERANDA -->
+      <div id="tab-beranda" class="space-y-6">
+        <!-- Top 3 Summary Cards -->
+        <section class="grid grid-cols-1 md:grid-cols-12 gap-4">
+          <!-- Saldo Aktif -->
+          <div class="md:col-span-5 glass-card rounded-2xl p-5 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-violet-200">
+                <i class="ph-fill ph-wallet text-indigo-400 text-lg"></i>
+                Saldo Aktif
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-violet-500/20 text-violet-200 border border-violet-400/30">
+                Sisa Jajan
+              </span>
+            </div>
+            <div class="my-3 flex items-center gap-2.5">
+              <div class="text-3xl sm:text-4xl font-extrabold text-white tabular-nums tracking-tight" id="statBalance">Rp 0</div>
+              <button onclick="editSaldoDirect()" id="btnEditSaldo" title="Ketik Saldo Langsung" class="p-1.5 rounded-lg bg-violet-500/20 hover:bg-violet-500/35 text-violet-200 transition">
+                <i class="ph-bold ph-pencil-simple text-sm"></i>
+              </button>
+            </div>
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex-1 h-2.5 rounded-full bg-slate-900/80 overflow-hidden border border-violet-500/20">
+                <div id="balanceBar" class="h-full rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500 transition-all duration-300" style="width: 0%"></div>
+              </div>
+              <span class="text-xs text-violet-200/80 flex items-center gap-1 shrink-0" id="statDaysLeft">
+                <i class="ph-bold ph-clock"></i> ± 0 hari lagi
+              </span>
+            </div>
+          </div>
+
+          <!-- Total Pemasukan -->
+          <div class="md:col-span-3.5 lg:col-span-3 glass-card rounded-2xl p-5 flex flex-col justify-center">
+            <div class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-violet-200">
+              <span class="text-base">💰</span> Total Pemasukan
+            </div>
+            <div class="mt-2.5 text-2xl sm:text-3xl font-extrabold text-emerald-400 tabular-nums" id="statIncome">Rp 0</div>
+          </div>
+
+          <!-- Total Pengeluaran -->
+          <div class="md:col-span-3.5 lg:col-span-4 glass-card rounded-2xl p-5 flex flex-col justify-center">
+            <div class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-violet-200">
+              <span class="text-base">💳</span> Total Pengeluaran
+            </div>
+            <div class="mt-2.5 text-2xl sm:text-3xl font-extrabold text-pink-400 tabular-nums" id="statExpense">Rp 0</div>
+          </div>
+        </section>
+
+        <!-- Middle Grid: Kalender Jatah + Riwayat Pemberian -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <!-- Kalender Jatah -->
+          <div class="lg:col-span-6 glass-card rounded-2xl p-5">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                <i class="ph-fill ph-calendar-blank text-violet-400 text-lg"></i>
+                Kalender Jatah
+              </h3>
+              <span class="text-[11px] text-violet-300/70">Klik tanggal untuk tandai</span>
+            </div>
+
+            <div class="flex items-center justify-between mb-4 px-2">
+              <button onclick="changeCalMonth(-1)" class="p-1.5 rounded-lg hover:bg-violet-500/20 text-violet-200 transition">
+                <i class="ph-bold ph-caret-left"></i>
+              </button>
+              <span id="calMonthLabel" class="text-sm font-bold text-white">Desember 2026</span>
+              <button onclick="changeCalMonth(1)" class="p-1.5 rounded-lg hover:bg-violet-500/20 text-violet-200 transition">
+                <i class="ph-bold ph-caret-right"></i>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-7 gap-1.5 text-center text-xs font-semibold text-violet-300/70 mb-2">
+              <div>Min</div><div>Sen</div><div>Sel</div><div>Rab</div><div>Kam</div><div>Jum</div><div>Sab</div>
+            </div>
+            <div id="calendarGrid" class="grid grid-cols-7 gap-1.5 text-center text-xs sm:text-sm"></div>
+
+            <div class="mt-4 pt-3 border-t border-violet-500/15 flex items-center gap-5 text-xs text-violet-200/80">
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-violet-500"></span> Tanggal Jajan</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-700"></span> Lewat / Lainnya</span>
+            </div>
+          </div>
+
+          <!-- Riwayat Pemberian -->
+          <div class="lg:col-span-6 glass-card rounded-2xl p-5">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                <i class="ph-fill ph-list-bullets text-violet-400 text-lg"></i>
+                Riwayat Pemberian
+              </h3>
+              <button onclick="switchTab('riwayat')" class="text-xs text-violet-300 hover:text-white transition">Lihat Semua →</button>
+            </div>
+            <div id="recentIncomeList" class="space-y-2.5 max-h-[340px] overflow-y-auto pr-1"></div>
+          </div>
+        </section>
+
+        <!-- Bottom Grid: Ringkasan & Catatan + Daftar Tanggal Sisa -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+          <!-- Ringkasan & Catatan -->
+          <div class="lg:col-span-4 glass-card rounded-2xl p-5 flex flex-col justify-between">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2 mb-3">
+              <span class="text-amber-300">💡</span> Ringkasan & Catatan
+            </h3>
+            <div class="rounded-xl bg-violet-950/60 border border-violet-500/25 p-4 flex items-center justify-between gap-3">
+              <div>
+                <p class="text-xs text-violet-200/70">Sisa jajan terakhir:</p>
+                <p class="text-lg font-extrabold text-white mt-0.5 tabular-nums" id="summaryLastBalance">Rp 0 (± 0 hari)</p>
+              </div>
+              <i class="ph-fill ph-crown text-amber-400 text-2xl shrink-0"></i>
+            </div>
+          </div>
+
+          <!-- Daftar Tanggal Sisa -->
+          <div class="lg:col-span-8 glass-card rounded-2xl p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                <i class="ph-fill ph-note text-violet-400 text-lg"></i>
+                Daftar Tanggal Sisa
+              </h3>
+              <button onclick="switchTab('kalender')" class="px-2.5 py-1 rounded-lg bg-violet-500/15 hover:bg-violet-500/25 text-[11px] font-semibold text-violet-200 transition">
+                Lihat Semua →
+              </button>
+            </div>
+            <div id="monthDatesSummary" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- TAB: RIWAYAT (Semua Transaksi Masuk & Keluar) -->
+      <div id="tab-riwayat" class="hidden space-y-4">
+        <div class="glass-card rounded-2xl p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <h3 class="text-base font-bold text-white">Semua Riwayat Transaksi</h3>
+            <div class="flex gap-2">
+              <input type="text" id="searchInput" oninput="render()" placeholder="Cari catatan..." class="flex-1 sm:w-48 bg-[#120e24] border border-violet-500/30 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-violet-400" />
+              <select id="typeFilter" onchange="render()" class="bg-[#120e24] border border-violet-500/30 rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+                <option value="all">Semua</option>
+                <option value="income">Pemasukan</option>
+                <option value="expense">Pengeluaran</option>
+              </select>
+            </div>
+          </div>
+          <div id="allTransactionList" class="space-y-2.5"></div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#16112b]/95 backdrop-blur-md border-t border-violet-500/20 px-2 py-2 flex justify-around items-center">
+    <button onclick="switchTab('beranda')" id="mnav-beranda" class="mnav-btn flex flex-col items-center gap-0.5 px-3 py-1 text-violet-400">
+      <i class="ph-fill ph-house text-xl"></i>
+      <span class="text-[10px] font-semibold">Beranda</span>
+    </button>
+    <button onclick="switchTab('riwayat')" id="mnav-riwayat" class="mnav-btn flex flex-col items-center gap-0.5 px-3 py-1 text-slate-400">
+      <i class="ph-fill ph-clock-counter-clockwise text-xl"></i>
+      <span class="text-[10px] font-medium">Riwayat</span>
+    </button>
+    <button onclick="openAddModal('expense')" class="flex items-center justify-center w-12 h-12 -mt-6 rounded-2xl bg-gradient-to-r from-violet-600 to-purple-600 text-white shadow-lg shadow-violet-700/40 active:scale-95 transition">
+      <i class="ph-bold ph-plus text-xl"></i>
+    </button>
+    <button onclick="switchTab('kalender')" id="mnav-kalender" class="mnav-btn flex flex-col items-center gap-0.5 px-3 py-1 text-slate-400">
+      <i class="ph-fill ph-calendar-blank text-xl"></i>
+      <span class="text-[10px] font-medium">Kalender</span>
+    </button>
+    <button onclick="openSettingsModal()" class="flex flex-col items-center gap-0.5 px-3 py-1 text-slate-400">
+      <i class="ph-fill ph-gear text-xl"></i>
+      <span class="text-[10px] font-medium">Atur</span>
+    </button>
+  </nav>
+
+  <!-- Add Transaction Modal -->
+  <div id="addModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-0 sm:p-4">
+    <div class="w-full sm:max-w-md glass-card rounded-t-3xl sm:rounded-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Catat Transaksi</h3>
+        <button onclick="closeAddModal()" class="p-1.5 rounded-lg text-violet-300 hover:text-white"><i class="ph-bold ph-x text-lg"></i></button>
+      </div>
+      <form id="txForm" class="space-y-3.5" onsubmit="handleTxSubmit(event)">
+        <div class="grid grid-cols-2 gap-2 p-1 bg-[#120e24] rounded-xl border border-violet-500/25">
+          <button type="button" onclick="setTxType('income')" id="btnTypeIncome" class="py-2 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition">Uang Masuk</button>
+          <button type="button" onclick="setTxType('expense')" id="btnTypeExpense" class="py-2 rounded-lg text-xs font-semibold text-slate-400 transition">Pengeluaran</button>
+        </div>
+        <input type="hidden" id="txType" value="income" />
+
+        <div>
+          <label class="block text-xs text-violet-200/80 mb-1">Nominal (Rp)</label>
+          <input type="number" id="txAmount" required min="1" placeholder="Contoh: 300000" class="w-full bg-[#120e24] border border-violet-500/30 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-violet-400" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-violet-200/80 mb-1">Kategori</label>
+            <select id="txCategory" class="w-full bg-[#120e24] border border-violet-500/30 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-violet-400"></select>
+          </div>
+          <div>
+            <label class="block text-xs text-violet-200/80 mb-1">Tanggal</label>
+            <input type="date" id="txDate" required class="w-full bg-[#120e24] border border-violet-500/30 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-violet-400" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs text-violet-200/80 mb-1">Catatan (opsional)</label>
+          <input type="text" id="txNote" placeholder="Contoh: Jajan mingguan / Kopi" class="w-full bg-[#120e24] border border-violet-500/30 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-violet-400" />
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-semibold text-sm shadow-lg shadow-violet-700/30">
+          Simpan Transaksi
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md glass-card rounded-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Pengaturan & Backup</h3>
+        <button onclick="closeSettingsModal()" class="p-1.5 rounded-lg text-violet-300 hover:text-white"><i class="ph-bold ph-x text-lg"></i></button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs text-violet-200/80 mb-1">Nama Aplikasi / Dompet</label>
+          <input type="text" id="settingOwner" class="w-full bg-[#120e24] border border-violet-500/30 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-violet-400" />
+        </div>
+        <div>
+          <label class="block text-xs text-violet-200/80 mb-1">Jatah Jajan per Hari (Rp)</label>
+          <input type="number" id="settingDailyRate" min="1000" class="w-full bg-[#120e24] border border-violet-500/30 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-violet-400" />
+          <p class="text-[11px] text-violet-300/60 mt-1">Dipakai untuk menghitung estimasi "± X hari lagi".</p>
+        </div>
+        <div>
+          <label class="block text-xs text-violet-200/80 mb-1">PIN Mode Dev</label>
+          <input type="password" id="settingDevPin" placeholder="Masukkan PIN baru" class="w-full bg-[#120e24] border border-violet-500/30 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-violet-400" />
+          <p class="text-[11px] text-violet-300/60 mt-1">Mengunci mode edit agar tidak sembarang orang bisa ubah.</p>
+        </div>
+        <button onclick="saveSettings()" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 text-white font-semibold text-sm">
+          Simpan Pengaturan
+        </button>
+      </div>
+      <div class="pt-3 border-t border-violet-500/20 flex gap-2">
+        <button onclick="exportData()" class="flex-1 py-2 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 text-xs font-semibold text-violet-200 flex items-center justify-center gap-1.5">
+          <i class="ph-bold ph-download-simple"></i> Export JSON
+        </button>
+        <label class="flex-1 py-2 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 text-xs font-semibold text-violet-200 flex items-center justify-center gap-1.5 cursor-pointer">
+          <i class="ph-bold ph-upload-simple"></i> Import JSON
+          <input type="file" accept=".json" onchange="importData(event)" class="hidden" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

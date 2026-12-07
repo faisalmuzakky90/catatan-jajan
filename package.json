@@ -1,0 +1,12 @@
+{
+  "name": "pocket-money",
+  "version": "1.0.0",
+  "description": "Pocket Money - Catat jajan & pantau saldo di Laptop dan HP",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
