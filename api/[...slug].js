@@ -118,7 +118,7 @@ module.exports = async (req, res) => {
       return res.status(200).json(data.settings);
     }
 
-    return res.status(404).json({ error: 'Not Found' });
+    return res.status(404).json({ error: 'Not Found', urlPath });
   } catch (err) {
     return res.status(500).json({ error: err.message });
   }
