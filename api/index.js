@@ -1,0 +1,125 @@
+const BIN_ID = process.env.JSONBIN_BIN_ID;
+const API_KEY = process.env.JSONBIN_API_KEY;
+const JSONBIN_URL = `https://api.jsonbin.io/v3/b/${BIN_ID}`;
+
+const DEFAULT_DATA = {
+  settings: {
+    ownerName: 'Pocket Money',
+    dailyRate: 50000,
+    monthlyBudget: 1000000,
+    devPin: '1234',
+  },
+  jajanDates: [],
+  transactions: [],
+};
+
+async function readData() {
+  if (!BIN_ID || !API_KEY) {
+    throw new Error('JSONBIN_BIN_ID dan JSONBIN_API_KEY belum diatur di Environment Variables Vercel');
+  }
+  const res = await fetch(`${JSONBIN_URL}/latest`, {
+    headers: { 'X-Master-Key': API_KEY },
+  });
+  if (!res.ok) throw new Error(`JSONBin read error: ${res.status}`);
+  const json = await res.json();
+  const record = json.record || {};
+  return {
+    settings: { ...DEFAULT_DATA.settings, ...(record.settings || {}) },
+    jajanDates: Array.isArray(record.jajanDates) ? record.jajanDates : [],
+    transactions: Array.isArray(record.transactions) ? record.transactions : [],
+  };
+}
+
+async function writeData(data) {
+  const res = await fetch(JSONBIN_URL, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Master-Key': API_KEY,
+    },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error(`JSONBin write error: ${res.status}`);
+  return data;
+}
+
+module.exports = async (req, res) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+
+  if (req.method === 'OPTIONS') {
+    return res.status(204).end();
+  }
+
+  const urlPath = (req.url || '').split('?')[0];
+
+  try {
+    if (urlPath === '/api/data' && req.method === 'GET') {
+      const data = await readData();
+      return res.status(200).json(data);
+    }
+
+    if (urlPath === '/api/data' && req.method === 'PUT') {
+      const body = req.body || {};
+      const nextData = {
+        settings: { ...DEFAULT_DATA.settings, ...(body.settings || {}) },
+        jajanDates: Array.isArray(body.jajanDates) ? body.jajanDates : [],
+        transactions: Array.isArray(body.transactions) ? body.transactions : [],
+      };
+      await writeData(nextData);
+      return res.status(200).json(nextData);
+    }
+
+    if (urlPath === '/api/jajan-dates/toggle' && req.method === 'POST') {
+      const { date } = req.body || {};
+      if (!date) return res.status(400).json({ error: 'Missing date' });
+      const data = await readData();
+      if (data.jajanDates.includes(date)) {
+        data.jajanDates = data.jajanDates.filter((d) => d !== date);
+      } else {
+        data.jajanDates.push(date);
+        data.jajanDates.sort();
+      }
+      await writeData(data);
+      return res.status(200).json({ jajanDates: data.jajanDates });
+    }
+
+    if (urlPath === '/api/transactions' && req.method === 'POST') {
+      const tx = req.body || {};
+      const data = await readData();
+      const newTx = {
+        id: tx.id || Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        type: tx.type === 'income' ? 'income' : 'expense',
+        amount: Number(tx.amount) || 0,
+        category: String(tx.category || 'Lainnya'),
+        note: String(tx.note || ''),
+        date: tx.date || new Date().toISOString().slice(0, 10),
+        createdAt: tx.createdAt || new Date().toISOString(),
+      };
+      data.transactions.unshift(newTx);
+      await writeData(data);
+      return res.status(201).json(newTx);
+    }
+
+    if (urlPath.startsWith('/api/transactions/') && req.method === 'DELETE') {
+      const id = urlPath.replace('/api/transactions/', '');
+      const data = await readData();
+      data.transactions = data.transactions.filter((t) => t.id !== id);
+      await writeData(data);
+      return res.status(200).json({ ok: true });
+    }
+
+    if (urlPath === '/api/settings' && req.method === 'PUT') {
+      const body = req.body || {};
+      const data = await readData();
+      data.settings = { ...data.settings, ...body };
+      await writeData(data);
+      return res.status(200).json(data.settings);
+    }
+
+    return res.status(404).json({ error: 'Not Found' });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+};
