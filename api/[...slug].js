@@ -19,6 +19,7 @@ async function readData() {
   }
   const res = await fetch(`${JSONBIN_URL}/latest`, {
     headers: { 'X-Master-Key': API_KEY },
+    cache: 'no-store',
   });
   if (!res.ok) throw new Error(`JSONBin read error: ${res.status}`);
   const json = await res.json();
@@ -56,6 +57,7 @@ module.exports = async (req, res) => {
 
   try {
     if (urlPath === '/api/data' && req.method === 'GET') {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
       const data = await readData();
       return res.status(200).json(data);
     }
