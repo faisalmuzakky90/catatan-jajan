@@ -154,9 +154,13 @@ async function toggleJajanDate(dateStr) {
         }
         setSyncBadge(true);
       } else {
+        const errData = await res.json().catch(() => ({}));
+        console.error('Toggle jajan gagal:', res.status, errData);
         setSyncBadge(false);
+        alert(`Gagal menyimpan ke server (${res.status}): ${errData.error || 'Periksa koneksi / Environment Variables Vercel'}`);
       }
-    } catch {
+    } catch (err) {
+      console.error('Toggle jajan error:', err);
       setSyncBadge(false);
     } finally {
       pendingMutations = Math.max(0, pendingMutations - 1);
