@@ -23,6 +23,7 @@ let state = {
 let calYear = new Date().getFullYear();
 let calMonth = new Date().getMonth(); // 0-indexed
 let pendingMutations = 0;
+let toggleQueue = Promise.resolve();
 
 const formatRp = (num) => 'Rp ' + Number(num || 0).toLocaleString('id-ID');
 
@@ -133,29 +134,31 @@ async function toggleJajanDate(dateStr) {
   renderMonthDatesSummary();
 
   pendingMutations++;
-  try {
-    const res = await fetch('/api/jajan-dates/toggle', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ date: dateStr }),
-    });
-    if (res.ok) {
-      const result = await res.json();
-      if (Array.isArray(result.jajanDates)) {
-        state.jajanDates = result.jajanDates;
-        localStorage.setItem('pocketmoney_backup', JSON.stringify(state));
-        renderCalendar();
-        renderMonthDatesSummary();
+  toggleQueue = toggleQueue.then(async () => {
+    try {
+      const res = await fetch('/api/jajan-dates/toggle', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ date: dateStr }),
+      });
+      if (res.ok) {
+        const result = await res.json();
+        if (pendingMutations === 1 && Array.isArray(result.jajanDates)) {
+          state.jajanDates = result.jajanDates;
+          localStorage.setItem('pocketmoney_backup', JSON.stringify(state));
+          renderCalendar();
+          renderMonthDatesSummary();
+        }
+        setSyncBadge(true);
+      } else {
+        setSyncBadge(false);
       }
-      setSyncBadge(true);
-    } else {
+    } catch {
       setSyncBadge(false);
+    } finally {
+      pendingMutations = Math.max(0, pendingMutations - 1);
     }
-  } catch {
-    setSyncBadge(false);
-  } finally {
-    pendingMutations = Math.max(0, pendingMutations - 1);
-  }
+  });
 }
 
 function renderCalendar() {
