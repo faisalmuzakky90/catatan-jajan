@@ -23,6 +23,7 @@ let state = {
 let calYear = new Date().getFullYear();
 let calMonth = new Date().getMonth(); // 0-indexed
 let pendingMutations = 0;
+let lastMutationAt = 0;
 let toggleQueue = Promise.resolve();
 
 const formatRp = (num) => 'Rp ' + Number(num || 0).toLocaleString('id-ID');
@@ -51,11 +52,11 @@ function setSyncBadge(online) {
 }
 
 async function fetchData() {
-  if (pendingMutations > 0) return;
+  if (pendingMutations > 0 || Date.now() - lastMutationAt < 15000) return;
   try {
     const res = await fetch('/api/data', { cache: 'no-store' });
     if (!res.ok) throw new Error('Server error');
-    if (pendingMutations > 0) return;
+    if (pendingMutations > 0 || Date.now() - lastMutationAt < 15000) return;
     state = await res.json();
     localStorage.setItem('pocketmoney_backup', JSON.stringify(state));
     setSyncBadge(true);
@@ -134,6 +135,7 @@ async function toggleJajanDate(dateStr) {
   renderMonthDatesSummary();
 
   pendingMutations++;
+  lastMutationAt = Date.now();
   toggleQueue = toggleQueue.then(async () => {
     try {
       const res = await fetch('/api/jajan-dates/toggle', {
@@ -142,6 +144,7 @@ async function toggleJajanDate(dateStr) {
         body: JSON.stringify({ date: dateStr }),
       });
       if (res.ok) {
+        lastMutationAt = Date.now();
         const result = await res.json();
         if (pendingMutations === 1 && Array.isArray(result.jajanDates)) {
           state.jajanDates = result.jajanDates;
