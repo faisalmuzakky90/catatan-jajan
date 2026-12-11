@@ -600,4 +600,6 @@ if (isReadOnly) {
 
 document.getElementById('todayDateText').textContent = formatDateID(getTodayStr());
 fetchData();
-setInterval(fetchData, 5000);
+if (isReadOnly) {
+  setInterval(fetchData, 5000);
+}
