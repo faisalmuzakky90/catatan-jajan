@@ -56,14 +56,8 @@ async function fetchData() {
     localStorage.setItem('pocketmoney_backup', JSON.stringify(state));
     setSyncBadge(true);
     if (!isReadOnly && sessionStorage.getItem('dev_unlocked') !== '1') {
-      const expectedPin = state.settings?.devPin || '1234';
-      const entered = prompt('Masukkan PIN Mode Dev:');
-      if (entered === expectedPin) {
-        sessionStorage.setItem('dev_unlocked', '1');
-      } else {
-        window.location.search = '?mode=ortu';
-        return;
-      }
+      showPinModal();
+      return;
     }
     render();
   } catch {
@@ -513,6 +507,61 @@ async function editSaldoDirect() {
 }
 
 // Init
+function togglePasswordVisibility(inputId, iconId) {
+  const input = document.getElementById(inputId);
+  const icon = document.getElementById(iconId);
+  if (!input || !icon) return;
+  if (input.type === 'password') {
+    input.type = 'text';
+    icon.classList.remove('ph-eye');
+    icon.classList.add('ph-eye-slash');
+  } else {
+    input.type = 'password';
+    icon.classList.remove('ph-eye-slash');
+    icon.classList.add('ph-eye');
+  }
+}
+
+function showPinModal() {
+  const modal = document.getElementById('pinModal');
+  const input = document.getElementById('devPinInput');
+  const err = document.getElementById('pinErrorMsg');
+  const eye = document.getElementById('devPinEye');
+  if (!modal || !input) return;
+  input.value = '';
+  input.type = 'password';
+  if (eye) {
+    eye.classList.remove('ph-eye-slash');
+    eye.classList.add('ph-eye');
+  }
+  if (err) err.classList.add('hidden');
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+  setTimeout(() => input.focus(), 50);
+}
+
+function submitPinModal(e) {
+  e.preventDefault();
+  const input = document.getElementById('devPinInput');
+  const err = document.getElementById('pinErrorMsg');
+  const modal = document.getElementById('pinModal');
+  const expectedPin = state.settings?.devPin || '1234';
+  if (input.value === expectedPin) {
+    sessionStorage.setItem('dev_unlocked', '1');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    render();
+  } else {
+    if (err) err.classList.remove('hidden');
+    input.value = '';
+    input.focus();
+  }
+}
+
+function cancelPinModal() {
+  window.location.search = '?mode=ortu';
+}
+
 if (isReadOnly) {
   document.querySelectorAll('button[onclick*="openAddModal"], button[onclick*="openSettingsModal"], #btnEditSaldo').forEach((el) => {
     el.classList.add('hidden');
