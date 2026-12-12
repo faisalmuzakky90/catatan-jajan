@@ -56,7 +56,9 @@ module.exports = async (req, res) => {
     return res.status(204).end();
   }
 
-  const urlPath = (req.url || '').split('?')[0];
+  const rawPath = (req.url || '').split('?')[0];
+  const queryPath = req.query && req.query.path ? `/api/${Array.isArray(req.query.path) ? req.query.path.join('/') : req.query.path}` : null;
+  const urlPath = queryPath || rawPath;
 
   try {
     if (urlPath === '/api/data' && req.method === 'GET') {
