@@ -1,6 +1,6 @@
-const BIN_ID = process.env.JSONBIN_BIN_ID;
-const API_KEY = process.env.JSONBIN_API_KEY;
-const JSONBIN_URL = `https://api.jsonbin.io/v3/b/${BIN_ID}`;
+const UPSTASH_URL = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+const UPSTASH_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
+const DATA_KEY = 'pocketmoney_data';
 
 const DEFAULT_DATA = {
   settings: {
@@ -14,16 +14,16 @@ const DEFAULT_DATA = {
 };
 
 async function readData() {
-  if (!BIN_ID || !API_KEY) {
-    throw new Error('JSONBIN_BIN_ID dan JSONBIN_API_KEY belum diatur di Environment Variables Vercel');
+  if (!UPSTASH_URL || !UPSTASH_TOKEN) {
+    throw new Error('UPSTASH_REDIS_REST_URL dan UPSTASH_REDIS_REST_TOKEN belum diatur di Environment Variables Vercel');
   }
-  const res = await fetch(`${JSONBIN_URL}/latest`, {
-    headers: { 'X-Master-Key': API_KEY },
+  const res = await fetch(`${UPSTASH_URL}/get/${DATA_KEY}`, {
+    headers: { Authorization: `Bearer ${UPSTASH_TOKEN}` },
     cache: 'no-store',
   });
-  if (!res.ok) throw new Error(`JSONBin read error: ${res.status}`);
+  if (!res.ok) throw new Error(`Upstash read error: ${res.status}`);
   const json = await res.json();
-  const record = json.record || {};
+  const record = json.result ? JSON.parse(json.result) : {};
   return {
     settings: { ...DEFAULT_DATA.settings, ...(record.settings || {}) },
     jajanDates: Array.isArray(record.jajanDates) ? record.jajanDates : [],
@@ -32,15 +32,18 @@ async function readData() {
 }
 
 async function writeData(data) {
-  const res = await fetch(JSONBIN_URL, {
-    method: 'PUT',
+  if (!UPSTASH_URL || !UPSTASH_TOKEN) {
+    throw new Error('UPSTASH_REDIS_REST_URL dan UPSTASH_REDIS_REST_TOKEN belum diatur di Environment Variables Vercel');
+  }
+  const res = await fetch(`${UPSTASH_URL}/set/${DATA_KEY}`, {
+    method: 'POST',
     headers: {
+      Authorization: `Bearer ${UPSTASH_TOKEN}`,
       'Content-Type': 'application/json',
-      'X-Master-Key': API_KEY,
     },
     body: JSON.stringify(data),
   });
-  if (!res.ok) throw new Error(`JSONBin write error: ${res.status}`);
+  if (!res.ok) throw new Error(`Upstash write error: ${res.status}`);
   return data;
 }
 
