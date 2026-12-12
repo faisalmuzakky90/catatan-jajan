@@ -18,7 +18,25 @@ const DEFAULT_DATA = {
   transactions: [],
 };
 
-function readData() {
+const UPSTASH_URL = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+const UPSTASH_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
+const DATA_KEY = 'pocketmoney_data';
+
+async function readData() {
+  if (UPSTASH_URL && UPSTASH_TOKEN) {
+    const res = await fetch(`${UPSTASH_URL}/get/${DATA_KEY}`, {
+      headers: { Authorization: `Bearer ${UPSTASH_TOKEN}` },
+      cache: 'no-store',
+    });
+    if (!res.ok) throw new Error(`Upstash read error: ${res.status}`);
+    const json = await res.json();
+    const parsed = json.result ? JSON.parse(json.result) : {};
+    return {
+      settings: { ...DEFAULT_DATA.settings, ...(parsed.settings || {}) },
+      jajanDates: Array.isArray(parsed.jajanDates) ? parsed.jajanDates : [],
+      transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
+    };
+  }
   try {
     if (!fs.existsSync(DATA_FILE)) {
       fs.writeFileSync(DATA_FILE, JSON.stringify(DEFAULT_DATA, null, 2), 'utf8');
@@ -37,7 +55,19 @@ function readData() {
   }
 }
 
-function writeData(data) {
+async function writeData(data) {
+  if (UPSTASH_URL && UPSTASH_TOKEN) {
+    const res = await fetch(`${UPSTASH_URL}/set/${DATA_KEY}`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${UPSTASH_TOKEN}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) throw new Error(`Upstash write error: ${res.status}`);
+    return;
+  }
   fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2), 'utf8');
 }
 
@@ -108,7 +138,7 @@ const server = http.createServer(async (req, res) => {
 
   // API Routes
   if (urlPath === '/api/data' && req.method === 'GET') {
-    return sendJson(res, 200, readData());
+    return sendJson(res, 200, await readData());
   }
 
   if (urlPath === '/api/data' && req.method === 'PUT') {
@@ -119,7 +149,7 @@ const server = http.createServer(async (req, res) => {
         jajanDates: Array.isArray(body.jajanDates) ? body.jajanDates : [],
         transactions: Array.isArray(body.transactions) ? body.transactions : [],
       };
-      writeData(nextData);
+      await writeData(nextData);
       return sendJson(res, 200, nextData);
     } catch (err) {
       return sendJson(res, 400, { error: 'Invalid JSON payload' });
@@ -130,7 +160,7 @@ const server = http.createServer(async (req, res) => {
     try {
       const { date } = await parseBody(req);
       if (!date) return sendJson(res, 400, { error: 'Missing date' });
-      const data = readData();
+      const data = await readData();
       const exists = data.jajanDates.includes(date);
       if (exists) {
         data.jajanDates = data.jajanDates.filter((d) => d !== date);
@@ -138,7 +168,7 @@ const server = http.createServer(async (req, res) => {
         data.jajanDates.push(date);
         data.jajanDates.sort();
       }
-      writeData(data);
+      await writeData(data);
       return sendJson(res, 200, { jajanDates: data.jajanDates });
     } catch (err) {
       return sendJson(res, 400, { error: 'Invalid request' });
@@ -148,7 +178,7 @@ const server = http.createServer(async (req, res) => {
   if (urlPath === '/api/transactions' && req.method === 'POST') {
     try {
       const tx = await parseBody(req);
-      const data = readData();
+      const data = await readData();
       const newTx = {
         id: tx.id || Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
         type: tx.type === 'income' ? 'income' : 'expense',
@@ -159,7 +189,7 @@ const server = http.createServer(async (req, res) => {
         createdAt: tx.createdAt || new Date().toISOString(),
       };
       data.transactions.unshift(newTx);
-      writeData(data);
+      await writeData(data);
       return sendJson(res, 201, newTx);
     } catch (err) {
       return sendJson(res, 400, { error: 'Invalid transaction data' });
@@ -181,9 +211,9 @@ const server = http.createServer(async (req, res) => {
   if (urlPath === '/api/settings' && req.method === 'PUT') {
     try {
       const body = await parseBody(req);
-      const data = readData();
+      const data = await readData();
       data.settings = { ...data.settings, ...body };
-      writeData(data);
+      await writeData(data);
       return sendJson(res, 200, data.settings);
     } catch (err) {
       return sendJson(res, 400, { error: 'Invalid settings data' });
